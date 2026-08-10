@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Study Generator Agent</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:#0b1020;color:#eef2ff;height:100vh;overflow:hidden}
+.app{display:flex;height:100vh}
+.sidebar{width:270px;background:#11182b;border-right:1px solid #26304a;padding:18px;display:flex;flex-direction:column}
+.brand{display:flex;gap:12px;align-items:center;margin-bottom:24px}
+.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#4f7cff,#8b5cf6);display:grid;place-items:center;font-size:22px}
+.brand h2{font-size:16px;margin:0}.brand span{font-size:11px;color:#93a4c7}
+.newchat{width:100%;padding:12px;border:1px solid #34415f;background:#19223a;color:white;border-radius:10px;cursor:pointer;font-weight:600}
+.newchat:hover{background:#222e4c}
+.side-title{font-size:11px;color:#7182a7;text-transform:uppercase;margin:25px 5px 10px}
+.chat-item{padding:10px;border-radius:8px;color:#b9c5df;font-size:13px;margin-bottom:4px}
+.status{margin-top:auto;border:1px solid #293653;background:#151f35;border-radius:10px;padding:12px;font-size:12px;color:#aebbd6}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#39d98a;margin-right:7px}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{height:64px;border-bottom:1px solid #26304a;display:flex;align-items:center;padding:0 24px;gap:8px}
+.topbar button{background:transparent;border:1px solid transparent;color:#9eacce;padding:8px 11px;border-radius:8px;cursor:pointer;font-size:12px}
+.topbar button.active,.topbar button:hover{background:#18233b;color:white;border-color:#2c3a5c}
+.content{flex:1;overflow:auto;padding:32px;display:flex;justify-content:center}
+.panel{width:min(920px,100%)}
+.hero{text-align:center;margin:35px auto 30px}
+.hero-icon{font-size:48px}.hero h1{font-size:34px;margin:10px 0 8px;background:linear-gradient(90deg,#8ab4ff,#b69cff);-webkit-background-clip:text;color:transparent}
+.hero p{color:#8f9fbd;margin:0}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.card{background:#111a2e;border:1px solid #293653;border-radius:13px;padding:18px;cursor:pointer;transition:.2s}
+.card:hover{transform:translateY(-2px);border-color:#4b66a0}
+.card b{display:block;margin-bottom:6px}.card span{font-size:12px;color:#8f9fbd}
+.chat{display:flex;flex-direction:column;gap:14px;padding-bottom:140px}
+.msg{max-width:82%;padding:14px 16px;border-radius:14px;line-height:1.55;font-size:14px;white-space:pre-wrap}
+.user{align-self:flex-end;background:#315bd8}.ai{align-self:flex-start;background:#151f35;border:1px solid #293653}
+.composer-wrap{position:fixed;bottom:0;left:270px;right:0;background:linear-gradient(transparent,#0b1020 25%);padding:28px 30px 18px}
+.composer{max-width:920px;margin:auto;background:#111a2e;border:1px solid #34415f;border-radius:15px;display:flex;align-items:center;padding:8px;box-shadow:0 10px 35px #0006}
+.composer textarea{flex:1;background:transparent;border:0;outline:0;color:white;resize:none;padding:12px;font:14px inherit;height:46px}
+.icon-btn{border:0;background:#202b46;color:#c8d4ef;border-radius:9px;width:40px;height:40px;cursor:pointer;margin-right:6px}
+.send{background:#4f7cff;color:white}.hint{text-align:center;font-size:10px;color:#667797;margin-top:8px}
+.file-name{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#7f90b0}
+@media(max-width:800px){.sidebar{display:none}.composer-wrap{left:0}.cards{grid-template-columns:1fr}.content{padding:18px}.hero h1{font-size:27px}.topbar{overflow:auto}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="logo">🤖</div><div><h2>Smart Study Agent</h2><span>IBM AI powered</span></div></div>
+    <button class="newchat" onclick="newChat()">＋ New chat</button>
+    <div class="side-title">Recent chats</div>
+    <div id="history"><div class="chat-item">Welcome to Smart Study</div></div>
+    <div class="status"><span class="dot"></span><b>AI Agent Ready</b><br><span style="margin-left:15px">Demo mode • IBM integration ready</span></div>
+  </aside>
+
+  <main class="main">
+    <nav class="topbar">
+      <button class="active" onclick="setTool('Chat',this)">Chat</button>
+      <button onclick="setTool('Flashcards',this)">Flashcards</button>
+      <button onclick="setTool('Quiz',this)">Quiz</button>
+      <button onclick="setTool('Summary',this)">Summary</button>
+      <button onclick="setTool('Concept Map',this)">Concept Map</button>
+      <button onclick="setTool('Study Plan',this)">Study Plan</button>
+      <button onclick="setTool('Exam Focus',this)">Exam Focus</button>
+      <button onclick="setTool('Weak Areas',this)">Weak Areas</button>
+    </nav>
+
+    <section class="content">
+      <div class="panel">
+        <div id="hero" class="hero">
+          <div class="hero-icon">🤖</div>
+          <h1>Smart Study Generator</h1>
+          <p>Your personalized Agentic AI study companion</p>
+        </div>
+        <div id="chat" class="chat"></div>
+        <div id="cards" class="cards">
+          <div class="card" onclick="quick('Summarize my notes about Digital Electronics')">📄 <b>Smart Summary</b><span>Turn long notes into concise study material.</span></div>
+          <div class="card" onclick="quick('Create flashcards for Digital Electronics')">🃏 <b>Flashcards</b><span>Generate quick revision cards.</span></div>
+          <div class="card" onclick="quick('Create a quiz on Digital Electronics')">📝 <b>Practice Quiz</b><span>Test your understanding with AI questions.</span></div>
+          <div class="card" onclick="quick('Give me important exam topics')">🎯 <b>Exam Focus</b><span>Prioritize high-value topics for revision.</span></div>
+          <div class="card" onclick="quick('Create a 7 day study plan')">📅 <b>Study Plan</b><span>Build a personalized learning schedule.</span></div>
+          <div class="card" onclick="quick('Analyze my weak areas')">🔍 <b>Weak Areas</b><span>Find concepts that need more practice.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="composer-wrap">
+      <div class="composer">
+        <input id="file" type="file" accept=".pdf,.txt,.png,.jpg,.jpeg" hidden onchange="fileSelected(this)">
+        <button class="icon-btn" title="Upload notes" onclick="document.getElementById('file').click()">📎</button>
+        <span id="fileName" class="file-name"></span>
+        <textarea id="input" placeholder="Ask anything about your studies..." onkeydown="handleKey(event)"></textarea>
+        <button class="icon-btn send" onclick="send()">➤</button>
+      </div>
+      <div class="hint">Smart Study Generator • Demo works locally. Connect your IBM agent endpoint for live IBM model responses.</div>
+    </div>
+  </main>
+</div>
+
+<script>
+let currentTool="Chat";
+let uploadedFile="";
+
+const answers={
+  "Summary":"📚 **Smart Summary**\n\nI can turn your study material into:\n• Key concepts\n• Important definitions\n• Short exam-ready points\n• Formulas and examples\n• Quick revision notes\n\nUpload your notes or paste the content and I will organize it for you.",
+  "Flashcards":"🃏 **Flashcards**\n\nI can generate question-and-answer flashcards from your study material. Example:\n\nQ: What is a logic gate?\nA: A digital circuit that performs a logical operation on one or more binary inputs.",
+  "Quiz":"📝 **Practice Quiz**\n\nI can create MCQs, short-answer questions, and difficulty levels based on your topic. After you answer, I can explain the correct answer and identify weak concepts.",
+  "Concept Map":"🗺️ **Concept Map**\n\nTopic → Main Concept → Sub Concepts → Applications → Important Formulas → Exam Questions\n\nUpload your notes and I can organize the relationships between concepts.",
+  "Study Plan":"📅 **Personalized Study Plan**\n\nDay 1: Learn core concepts\nDay 2: Practice examples\nDay 3: Revise difficult topics\nDay 4: Attempt a quiz\nDay 5: Review mistakes\nDay 6: Practice exam questions\nDay 7: Final revision",
+  "Exam Focus":"🎯 **Exam Focus**\n\nI can prioritize topics using your syllabus, uploaded material, and available past-question information. High-priority topics should be revised first, followed by practice questions and weak areas.",
+  "Weak Areas":"🔍 **Weak Area Analysis**\n\nI can analyze your quiz answers and interactions to identify weak topics, recommend targeted practice, and adjust future quiz difficulty."
+};
+
+function addMessage(text,type){
+  const chat=document.getElementById("chat");
+  const div=document.createElement("div");
+  div.className="msg "+type;
+  div.textContent=text;
+  chat.appendChild(div);
+  document.getElementById("hero").style.display="none";
+  document.getElementById("cards").style.display="none";
+  chat.scrollIntoView({behavior:"smooth",block:"end"});
+}
+function send(){
+  const input=document.getElementById("input");
+  const text=input.value.trim();
+  if(!text && !uploadedFile)return;
+  const message=text || ("Please analyze my uploaded file: "+uploadedFile);
+  addMessage(message,"user");
+  input.value="";
+  setTimeout(()=>respond(message),450);
+}
+function respond(text){
+  const lower=text.toLowerCase();
+  let response;
+  if(currentTool!=="Chat" && answers[currentTool]) response=answers[currentTool];
+  else if(lower.includes("summary")||lower.includes("summarize")) response=answers.Summary;
+  else if(lower.includes("flashcard")) response=answers.Flashcards;
+  else if(lower.includes("quiz")||lower.includes("mcq")) response=answers.Quiz;
+  else if(lower.includes("study plan")||lower.includes("schedule")) response=answers["Study Plan"];
+  else if(lower.includes("exam")||lower.includes("important")) response=answers["Exam Focus"];
+  else if(lower.includes("weak")) response=answers["Weak Areas"];
+  else response="🤖 **Smart Study Agent**\n\nI understand your request. I can help you summarize notes, explain concepts, create flashcards and quizzes, build study plans, identify exam-focused topics, and analyze weak areas.\n\nFor the best result, upload your notes or tell me the subject, topic, syllabus, and exam date.";
+  addMessage(response,"ai");
+  addHistory(text);
+}
+function quick(text){document.getElementById("input").value=text;send()}
+function handleKey(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}}
+function setTool(tool,btn){
+  currentTool=tool;
+  document.querySelectorAll(".topbar button").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  if(tool!=="Chat"){document.getElementById("input").placeholder="Ask about "+tool+"...";}
+  else document.getElementById("input").placeholder="Ask anything about your studies...";
+}
+function newChat(){
+  document.getElementById("chat").innerHTML="";
+  document.getElementById("hero").style.display="";
+  document.getElementById("cards").style.display="grid";
+  uploadedFile="";
+  document.getElementById("fileName").textContent="";
+  document.getElementById("input").value="";
+}
+function addHistory(text){
+  const h=document.getElementById("history");
+  const d=document.createElement("div");
+  d.className="chat-item";
+  d.textContent=text.slice(0,30)+(text.length>30?"…":"");
+  h.prepend(d);
+}
+function fileSelected(input){
+  if(input.files.length){
+    uploadedFile=input.files[0].name;
+    document.getElementById("fileName").textContent=uploadedFile;
+    document.getElementById("input").placeholder="Ask about your uploaded file...";
+  }
+}
+</script>
+</body>
+</html>
